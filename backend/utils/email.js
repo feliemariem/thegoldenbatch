@@ -236,7 +236,8 @@ const sendScreeningConfirmationEmail = async (details) => {
     seats,
     ticketNumbers,
     reference,
-    mobile
+    mobile,
+    food
   } = details;
 
   // Build pickup paragraph based on whether mobile is available
@@ -253,6 +254,7 @@ const sendScreeningConfirmationEmail = async (details) => {
     `${cinemaLabel} – ${showtime}, ${eventDate}`,
     venue,
     `Tickets: ${quantity}`,
+    food ? `Food: ${food}` : null,
     seats ? `Seats: ${seats}` : null,
     `Serial numbers: ${ticketNumbers}`,
     `Reference number: ${reference}`,
@@ -309,7 +311,11 @@ const sendScreeningConfirmationEmail = async (details) => {
   <td style="padding:10px 0;border-bottom:1px solid #1F3A2A;font-family:Poppins,Arial,Helvetica,sans-serif;font-size:14px;color:#A7B0AA;">Tickets</td>
   <td style="padding:10px 0;border-bottom:1px solid #1F3A2A;font-family:Poppins,Arial,Helvetica,sans-serif;font-size:14px;color:#E6EBE7;font-weight:600;text-align:right;">${quantity}</td>
 </tr>
-${seatsRowHtml}<tr>
+${food ? `<tr>
+  <td style="padding:10px 0;border-bottom:1px solid #1F3A2A;font-family:Poppins,Arial,Helvetica,sans-serif;font-size:14px;color:#A7B0AA;">Food</td>
+  <td style="padding:10px 0;border-bottom:1px solid #1F3A2A;font-family:Poppins,Arial,Helvetica,sans-serif;font-size:14px;color:#E6EBE7;font-weight:600;text-align:right;">${escapeHtml(food)}</td>
+</tr>
+` : ''}${seatsRowHtml}<tr>
   <td style="padding:10px 0;border-bottom:1px solid #1F3A2A;font-family:Poppins,Arial,Helvetica,sans-serif;font-size:14px;color:#A7B0AA;">Serial numbers</td>
   <td style="padding:10px 0;border-bottom:1px solid #1F3A2A;font-family:Poppins,Arial,Helvetica,sans-serif;font-size:14px;color:#E6EBE7;font-weight:600;text-align:right;">${escapeHtml(ticketNumbers)}</td>
 </tr>
@@ -415,6 +421,7 @@ const sendNewOrderAlertEmail = async (details) => {
     gcashRef,
     soldByTeam,
     sponsor,
+    food,
     submittedAt
   } = details;
 
@@ -466,7 +473,7 @@ Email: ${email}
 Mobile: ${mobile}
 Showtime: ${cinemaLabel} \u00b7 ${showtimeFormatted}
 Tickets: ${quantity}
-Seats: ${seats}
+${food ? `Food: ${food}\n` : ''}Seats: ${seats}
 Amount: \u20b1${formattedTotal}
 GCash reference: ${gcashRef}
 Sold by: ${soldByLabel}
@@ -482,6 +489,7 @@ Open tracker: ${trackerUrl}`;
     <strong>Mobile:</strong> ${escapeHtml(mobile)}<br>
     <strong>Showtime:</strong> ${escapeHtml(cinemaLabel)} \u00b7 ${escapeHtml(showtimeFormatted)}<br>
     <strong>Tickets:</strong> ${quantity}<br>
+    ${food ? `<strong>Food:</strong> ${escapeHtml(food)}<br>` : ''}
     <strong>Seats:</strong> ${escapeHtml(seats)}<br>
     <strong>Amount:</strong> \u20b1${formattedTotal}<br>
     <strong>GCash reference:</strong> ${escapeHtml(gcashRef)}<br>

@@ -44,9 +44,13 @@ function isValidPhone(value) {
   return /^\+?[0-9\s().\-]{7,20}$/.test(value.trim());
 }
 
-// Cinema layouts hidden from public sale for now (admin/Liceo entry still works).
-// Remove 'C3' from this list to bring Cinema 3 back on the public page.
-const HIDDEN_PUBLIC_LAYOUTS = ['C3'];
+// Cinema layouts hidden from public sale (admin/Liceo entry still works).
+// Add a layout code (e.g. 'C3') to hide that cinema on the public page.
+const HIDDEN_PUBLIC_LAYOUTS = [];
+
+// Cinema 3 is sold ticket-only; buyers can add popcorn + water per ticket
+const FOOD_ADDON_LAYOUT = 'C3';
+const FOOD_ADDON_PRICE = 50;
 
 // Sponsor an Athlete is offered on Cinema 4 showtimes
 const SPONSOR_LAYOUT = 'C4';
@@ -64,6 +68,7 @@ export default function MovieScreening() {
   const [quantity, setQuantity] = useState(1);
   const [isSponsor, setIsSponsor] = useState(false);
   const [isAnonymous, setIsAnonymous] = useState(false);
+  const [foodQty, setFoodQty] = useState(0);
 
   // Step 2: Seats
   const [seats, setSeats] = useState([]); // selected seat IDs
@@ -118,6 +123,11 @@ export default function MovieScreening() {
   const holdQueueRef = useRef(Promise.resolve());
   const pendingSeatsRef = useRef(null); // latest seat selection waiting to be sent
   const requestInFlightRef = useRef(false);
+
+  // Order total (Cinema 3 food add-on is ₱50 per ticket)
+  const hasFoodAddon = showtime?.layout === FOOD_ADDON_LAYOUT;
+  const effectiveFoodQty = hasFoodAddon ? Math.min(foodQty, quantity) : 0;
+  const orderTotal = showtime ? showtime.unit_price * quantity + FOOD_ADDON_PRICE * effectiveFoodQty : 0;
 
   // Fetch active event
   const fetchActiveEvent = useCallback(async () => {
@@ -428,7 +438,8 @@ export default function MovieScreening() {
         hold_token: holdToken,
         sold_by_team: soldByTeam,
         is_sponsor: isSponsor,
-        is_anonymous: isSponsor && isAnonymous
+        is_anonymous: isSponsor && isAnonymous,
+        food_qty: effectiveFoodQty
       });
 
       const data = await res.json();
@@ -474,6 +485,7 @@ export default function MovieScreening() {
     setQuantity(1);
     setIsSponsor(false);
     setIsAnonymous(false);
+    setFoodQty(0);
     setSeats([]);
     setHoldToken(null);
     setExpiresAt(null);
@@ -638,6 +650,12 @@ export default function MovieScreening() {
                 <span className="ms-done-label">Sold by</span>
                 <span className="ms-done-value">{soldByLabel}</span>
               </div>
+              {hasFoodAddon && (
+                <div className="ms-done-item">
+                  <span className="ms-done-label">Food</span>
+                  <span className="ms-done-value">{effectiveFoodQty > 0 ? `Popcorn + water x${effectiveFoodQty}` : 'Ticket only'}</span>
+                </div>
+              )}
               {reservation.is_sponsor && (
                 <div className="ms-done-item">
                   <span className="ms-done-label">Sponsor</span>
@@ -782,6 +800,7 @@ export default function MovieScreening() {
                     if (cinema.seats_left > 0) {
                       setShowtime(cinema);
                       setQuantity(1);
+                      setFoodQty(0);
                       if (cinema.layout !== SPONSOR_LAYOUT) {
                         setIsSponsor(false);
                         setIsAnonymous(false);
@@ -797,6 +816,12 @@ export default function MovieScreening() {
                   </div>
                   <div className="ms-showtime-divider"></div>
                   <div className="ms-showtime-price">₱{formatCurrency(cinema.unit_price)}</div>
+                  {cinema.layout === FOOD_ADDON_LAYOUT && (
+                    <div className="ms-showtime-note">Ticket only, no food/drink</div>
+                  )}
+                  {cinema.layout === SPONSOR_LAYOUT && (
+                    <div className="ms-showtime-note">Includes popcorn + water</div>
+                  )}
                 </button>
               ))}
             </div>
@@ -809,7 +834,10 @@ export default function MovieScreening() {
                     <button
                       type="button"
                       className="ms-qty-btn"
-                      onClick={() => setQuantity(q => Math.max(1, q - 1))}
+                      onClick={() => {
+                        setQuantity(q => Math.max(1, q - 1));
+                        setFoodQty(f => Math.min(f, Math.max(1, quantity - 1)));
+                      }}
                       disabled={quantity <= 1}
                     >
                       −
@@ -825,6 +853,50 @@ export default function MovieScreening() {
                     </button>
                   </div>
                 </div>
+
+                {hasFoodAddon && (
+                  <div className={`ms-sponsor-box ${effectiveFoodQty > 0 ? 'selected' : ''}`}>
+                    {effectiveFoodQty === 0 ? (
+                      <button
+                        type="button"
+                        className="ms-food-add-btn"
+                        onClick={() => setFoodQty(quantity)}
+                      >
+                        + Add food: popcorn + water (₱{FOOD_ADDON_PRICE} per ticket)
+                      </button>
+                    ) : (
+                      <>
+                        <div className="ms-qty-row ms-food-row">
+                          <span>
+                            <strong>Food: popcorn + water</strong>
+                            <span className="ms-sponsor-hint">₱{FOOD_ADDON_PRICE} each. Choose how many of your tickets get food.</span>
+                          </span>
+                          <div className="ms-qty-controls">
+                            <button
+                              type="button"
+                              className="ms-qty-btn"
+                              onClick={() => setFoodQty(f => Math.max(0, Math.min(f, quantity) - 1))}
+                            >
+                              −
+                            </button>
+                            <span className="ms-qty-value">{effectiveFoodQty}</span>
+                            <button
+                              type="button"
+                              className="ms-qty-btn"
+                              onClick={() => setFoodQty(f => Math.min(quantity, f + 1))}
+                              disabled={effectiveFoodQty >= quantity}
+                            >
+                              +
+                            </button>
+                          </div>
+                        </div>
+                        <button type="button" className="ms-food-remove-btn" onClick={() => setFoodQty(0)}>
+                          Remove food
+                        </button>
+                      </>
+                    )}
+                  </div>
+                )}
 
                 {showtime.layout === SPONSOR_LAYOUT && (
                   <div className={`ms-sponsor-box ${isSponsor ? 'selected' : ''}`}>
@@ -859,7 +931,7 @@ export default function MovieScreening() {
 
                 <div className="ms-total-row">
                   <span>Total</span>
-                  <span className="ms-total-amount">₱{formatCurrency(showtime.unit_price * quantity)}</span>
+                  <span className="ms-total-amount">₱{formatCurrency(orderTotal)}</span>
                 </div>
 
                 <button type="button" className="ms-btn-primary" onClick={goToStep2}>
@@ -982,7 +1054,7 @@ export default function MovieScreening() {
             <div className="ms-step3-header">
               <div>
                 <h2 className="ms-card-heading">Your details and payment</h2>
-                <p className="ms-step3-subline">{showtime.label} · {showtime.showtime} · Seats {sortedSeats.join(', ')}{isSponsor ? ' · Sponsor an Athlete' : ''}</p>
+                <p className="ms-step3-subline">{showtime.label} · {showtime.showtime} · Seats {sortedSeats.join(', ')}{isSponsor ? ' · Sponsor an Athlete' : ''}{hasFoodAddon ? (effectiveFoodQty > 0 ? ` · Food x${effectiveFoodQty}` : ' · Ticket only') : ''}</p>
               </div>
               <div className={`ms-timer ${timeLeft <= 60 ? 'warning' : ''}`}>
                 Seats held for {formatTimer(timeLeft)}
@@ -1090,9 +1162,10 @@ export default function MovieScreening() {
 
                 <div className="ms-payment-amount">
                   <span className="ms-payment-label">Amount to send</span>
-                  <span className="ms-payment-total">₱{formatCurrency(showtime.unit_price * quantity)}</span>
+                  <span className="ms-payment-total">₱{formatCurrency(orderTotal)}</span>
                   <span className="ms-payment-breakdown">
                     {quantity} ticket{quantity > 1 ? 's' : ''} × ₱{formatCurrency(showtime.unit_price)}
+                    {effectiveFoodQty > 0 && ` + ${effectiveFoodQty} food × ₱${formatCurrency(FOOD_ADDON_PRICE)}`}
                   </span>
                 </div>
 

@@ -557,6 +557,40 @@
   font-size: 0.9375rem;
 }
 
+.ms-showtime-note {
+  font-size: 0.75rem;
+  color: var(--doom-muted);
+  margin-top: 4px;
+}
+
+.ms-food-row {
+  margin-bottom: 8px;
+  gap: 12px;
+}
+
+.ms-food-add-btn,
+.ms-food-remove-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  font: inherit;
+}
+
+.ms-food-add-btn {
+  width: 100%;
+  text-align: left;
+  color: var(--doom-primary);
+  font-weight: 600;
+  font-size: 0.9375rem;
+}
+
+.ms-food-remove-btn {
+  color: var(--doom-muted);
+  font-size: 0.8125rem;
+  text-decoration: underline;
+}
+
 .ms-step1-note {
   font-size: 0.8125rem;
   color: var(--doom-muted);

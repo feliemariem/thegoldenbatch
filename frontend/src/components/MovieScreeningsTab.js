@@ -692,7 +692,7 @@ export default function MovieScreeningsTab({ permissions = {}, isSuperAdmin = fa
 
   // Export CSV
   const exportCSV = () => {
-    const headers = ['buyer_name', 'mobile', 'email', 'purchased', 'showtime', 'quantity', 'unit_price', 'total_amount', 'gcash_ref', 'status', 'chosen_seats', 'ticket_numbers', 'sold_by_team', 'claimed', 'claimed_at', 'source', 'sold_by', 'payment_method', 'audited', 'emailed'];
+    const headers = ['buyer_name', 'mobile', 'email', 'purchased', 'showtime', 'quantity', 'food_qty', 'unit_price', 'total_amount', 'gcash_ref', 'status', 'chosen_seats', 'ticket_numbers', 'sold_by_team', 'claimed', 'claimed_at', 'source', 'sold_by', 'payment_method', 'audited', 'emailed'];
     const rows = reservations.map(r => [
       formatName(r.buyer_name),
       r.mobile || '',
@@ -700,6 +700,7 @@ export default function MovieScreeningsTab({ permissions = {}, isSuperAdmin = fa
       formatDate(r.created_at),
       `${r.showtime || ''} · ${r.serial_prefix || r.cinema_code}`,
       r.quantity,
+      r.food_qty || 0,
       r.unit_price,
       r.total_amount,
       r.gcash_ref,

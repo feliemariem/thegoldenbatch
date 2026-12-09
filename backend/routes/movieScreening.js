@@ -9,6 +9,9 @@ const { sendScreeningConfirmationEmail, sendNewOrderAlertEmail } = require('../u
 // Buyer still picks seats; order is flagged is_sponsor with sponsor_type 'athlete'.
 const SPONSOR_LAYOUT = 'C4';
 const SPONSOR_TYPE = 'athlete';
+// Cinema 3 is sold ticket-only (unit_price in event_cinemas); food is a ₱50 per-ticket add-on.
+const FOOD_ADDON_LAYOUT = 'C3';
+const FOOD_ADDON_PRICE = 50;
 
 // Brute-force protection for physical sale passcode
 const passcodeAttempts = new Map(); // IP -> { count, lockedUntil }
@@ -643,7 +646,7 @@ router.post('/holds/:token/release', async (req, res) => {
 // POST /api/movie-screening/reserve
 // Create a new reservation (public endpoint)
 router.post('/reserve', async (req, res) => {
-  const { cinema_code: rawCinema, buyer_name, mobile, email, quantity, gcash_ref, is_sponsor, is_anonymous, hold_token, sold_by_team } = req.body;
+  const { cinema_code: rawCinema, buyer_name, mobile, email, quantity, gcash_ref, is_sponsor, is_anonymous, hold_token, sold_by_team, food_qty } = req.body;
   const isSponsor = is_sponsor === true || is_sponsor === 'true';
   const isAnonymous = isSponsor && (is_anonymous === true || is_anonymous === 'true');
   const cinema_code = rawCinema;
@@ -737,6 +740,17 @@ router.post('/reserve', async (req, res) => {
       return res.status(400).json({ error: 'Not enough seats left' });
     }
 
+    // Food add-on (Cinema 3 only), 0..quantity
+    const foodQty = parseInt(food_qty) || 0;
+    if (foodQty < 0 || foodQty > requestedQty) {
+      await client.query('ROLLBACK');
+      return res.status(400).json({ error: 'Food count must be between 0 and the number of tickets' });
+    }
+    if (foodQty > 0 && cinema.layout !== FOOD_ADDON_LAYOUT) {
+      await client.query('ROLLBACK');
+      return res.status(400).json({ error: 'Food add-on is only for Cinema 3' });
+    }
+
     if (isSponsor && cinema.layout !== SPONSOR_LAYOUT) {
       await client.query('ROLLBACK');
       return res.status(400).json({ error: 'Sponsor an Athlete is only available for Cinema 4' });
@@ -791,15 +805,15 @@ router.post('/reserve', async (req, res) => {
     const chosenSeatsStr = heldSeatsLabels.join(', ');
 
     // Calculate total amount
-    const totalAmount = unitPrice * requestedQty;
+    const totalAmount = unitPrice * requestedQty + FOOD_ADDON_PRICE * foodQty;
 
     // Insert the reservation
     const insertResult = await client.query(
       `INSERT INTO reservations (
          event_id, cinema_code, buyer_name, mobile, email, quantity, unit_price, total_amount,
-         gcash_ref, is_sponsor, is_anonymous, sponsor_type, sold_by_team, chosen_seats, status, created_at
+         gcash_ref, is_sponsor, is_anonymous, sponsor_type, sold_by_team, chosen_seats, food_qty, status, created_at
        )
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, 'pending', NOW())
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, 'pending', NOW())
        RETURNING *`,
       [
         eventId,
@@ -815,7 +829,8 @@ router.post('/reserve', async (req, res) => {
         isAnonymous,
         isSponsor ? SPONSOR_TYPE : null,
         sold_by_team,
-        chosenSeatsStr
+        chosenSeatsStr,
+        foodQty
       ]
     );
 
@@ -857,6 +872,7 @@ router.post('/reserve', async (req, res) => {
       gcashRef: gcash_ref.trim(),
       soldByTeam: sold_by_team,
       sponsor: isSponsor ? { type: SPONSOR_TYPE, anonymous: isAnonymous } : null,
+      food: cinema.layout === FOOD_ADDON_LAYOUT ? (foodQty > 0 ? `Popcorn + water x${foodQty}` : 'Ticket only') : null,
       submittedAt: new Date()
     }).catch(err => console.error('Order alert email failed:', err));
   } catch (err) {
@@ -1314,7 +1330,7 @@ router.post('/admin/:id/send-confirmation', authenticateToken, async (req, res) 
   try {
     // Load the reservation
     const reservationResult = await db.query(
-      `SELECT r.*, ec.label as cinema_label, ec.showtime,
+      `SELECT r.*, ec.label as cinema_label, ec.showtime, ec.layout,
               COALESCE(ec.serial_prefix, ec.code) as serial_prefix
        FROM reservations r
        JOIN event_cinemas ec ON ec.event_id = r.event_id AND ec.code = r.cinema_code
@@ -1363,7 +1379,10 @@ router.post('/admin/:id/send-confirmation', authenticateToken, async (req, res) 
       seats: reservation.chosen_seats || '',
       ticketNumbers,
       reference: reservation.gcash_ref,
-      mobile: reservation.mobile || null
+      mobile: reservation.mobile || null,
+      food: reservation.layout === FOOD_ADDON_LAYOUT
+        ? (parseInt(reservation.food_qty) > 0 ? `Popcorn + water x${reservation.food_qty}` : 'Ticket only (no food)')
+        : null
     });
 
     if (!emailResult.success) {
