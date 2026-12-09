@@ -700,7 +700,7 @@ export default function MovieScreeningsTab({ permissions = {}, isSuperAdmin = fa
       formatDate(r.created_at),
       `${r.showtime || ''} · ${r.serial_prefix || r.cinema_code}`,
       r.quantity,
-      r.food_qty || 0,
+      r.layout === 'C3' ? (r.food_qty || 0) : r.quantity,
       r.unit_price,
       r.total_amount,
       r.gcash_ref,
