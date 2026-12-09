@@ -173,6 +173,19 @@ const getEventStats = async (eventId) => {
     [eventId]
   );
 
+  // Food count (popcorn + water): C3 orders count food_qty, every other cinema includes food per ticket
+  const foodResult = await db.query(
+    `SELECT
+       COALESCE(SUM(CASE WHEN ec.layout = $2 THEN COALESCE(r.food_qty, 0) ELSE r.quantity END)
+         FILTER (WHERE r.status = 'confirmed'), 0) as food_confirmed,
+       COALESCE(SUM(CASE WHEN ec.layout = $2 THEN COALESCE(r.food_qty, 0) ELSE r.quantity END)
+         FILTER (WHERE r.status = 'pending'), 0) as food_pending
+     FROM reservations r
+     JOIN event_cinemas ec ON ec.event_id = r.event_id AND ec.code = r.cinema_code
+     WHERE r.event_id = $1`,
+    [eventId, FOOD_ADDON_LAYOUT]
+  );
+
   // Per-showtime stats with serial_prefix and serial_base
   const showtimesResult = await db.query(
     `SELECT
@@ -288,7 +301,9 @@ const getEventStats = async (eventId) => {
       total_collected: parseFloat(statsResult.rows[0].total_collected),
       total_tickets_held: parseInt(statsResult.rows[0].total_tickets_held),
       tickets_sold: parseInt(statsResult.rows[0].tickets_sold),
-      tickets_pending: parseInt(statsResult.rows[0].tickets_pending)
+      tickets_pending: parseInt(statsResult.rows[0].tickets_pending),
+      food_confirmed: parseInt(foodResult.rows[0].food_confirmed),
+      food_pending: parseInt(foodResult.rows[0].food_pending)
     },
     showtimes,
     cinemaStats: showtimes, // backward compatibility alias
@@ -1150,7 +1165,7 @@ router.get('/admin/reservations', authenticateToken, async (req, res) => {
 
     // Join with admins table to get claimed_by admin name
     const result = await db.query(
-      `SELECT r.*, ec.label as cinema_label, ec.showtime,
+      `SELECT r.*, ec.label as cinema_label, ec.showtime, ec.layout,
               COALESCE(ec.serial_prefix, ec.code) as serial_prefix,
               a.first_name as claimed_by_first_name, a.last_name as claimed_by_last_name
        FROM reservations r

@@ -838,6 +838,13 @@ export default function MovieScreeningsTab({ permissions = {}, isSuperAdmin = fa
               ))}
             </div>
           </div>
+          <div className="stat-card going">
+            <div className="stat-number">{stats.food_confirmed || 0}</div>
+            <div className="stat-label">Popcorn + Water</div>
+            <div style={{ fontSize: '0.7rem', color: 'var(--color-text-secondary)', marginTop: '4px' }}>
+              confirmed · {stats.food_pending || 0} pending
+            </div>
+          </div>
           <div className="stat-card" style={{ background: isDark ? 'rgba(207, 181, 59, 0.1)' : 'rgba(0, 102, 51, 0.1)' }}>
             <div className="stat-number stat-number--currency" style={{ color: accentColor }}>{formatCurrency(stats.total_collected)}</div>
             <div className="stat-label">Collected</div>
@@ -1241,6 +1248,7 @@ export default function MovieScreeningsTab({ permissions = {}, isSuperAdmin = fa
               <th>Purchased</th>
               <th>Showtime</th>
               <th>Qty</th>
+              <th>Food</th>
               <th>Amount</th>
               <th>GCash Ref</th>
               <th>GCash Check</th>
@@ -1255,7 +1263,7 @@ export default function MovieScreeningsTab({ permissions = {}, isSuperAdmin = fa
           <tbody>
             {reservations.length === 0 ? (
               <tr>
-                <td colSpan="12" style={{ textAlign: 'center', color: 'var(--color-text-secondary)' }}>
+                <td colSpan="13" style={{ textAlign: 'center', color: 'var(--color-text-secondary)' }}>
                   No reservations yet
                 </td>
               </tr>
@@ -1344,6 +1352,13 @@ export default function MovieScreeningsTab({ permissions = {}, isSuperAdmin = fa
                     {r.showtime} · {r.serial_prefix || r.cinema_code}
                   </td>
                   <td>{r.quantity}</td>
+                  <td style={{ fontSize: '0.8rem', whiteSpace: 'nowrap' }}>
+                    {r.layout === 'C3'
+                      ? ((r.food_qty || 0) > 0
+                        ? <span style={{ fontWeight: 600 }}>x{r.food_qty}</span>
+                        : <span style={{ color: 'var(--color-text-secondary)' }}>None</span>)
+                      : <span style={{ color: 'var(--color-text-secondary)' }}>Incl. x{r.quantity}</span>}
+                  </td>
                   <td>{formatCurrency(r.total_amount)}</td>
                   <td style={{ fontFamily: 'monospace', fontSize: '0.85rem' }}>{r.gcash_ref}</td>
                   <td>
