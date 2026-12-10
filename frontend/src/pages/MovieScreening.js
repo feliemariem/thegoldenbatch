@@ -69,6 +69,8 @@ export default function MovieScreening() {
   const [isSponsor, setIsSponsor] = useState(false);
   const [isAnonymous, setIsAnonymous] = useState(false);
   const [foodQty, setFoodQty] = useState(0);
+  // Cinema 3 buyers must pick 'none' (ticket only) or 'food' before choosing seats
+  const [foodChoice, setFoodChoice] = useState(null);
 
   // Step 2: Seats
   const [seats, setSeats] = useState([]); // selected seat IDs
@@ -128,6 +130,14 @@ export default function MovieScreening() {
   const hasFoodAddon = showtime?.layout === FOOD_ADDON_LAYOUT;
   const effectiveFoodQty = hasFoodAddon ? Math.min(foodQty, quantity) : 0;
   const orderTotal = showtime ? showtime.unit_price * quantity + FOOD_ADDON_PRICE * effectiveFoodQty : 0;
+
+  // With food chosen, a quantity change resets food to all tickets (buyer can adjust after)
+  useEffect(() => {
+    if (foodChoice === 'food') setFoodQty(quantity);
+  }, [quantity, foodChoice]);
+
+  // Cinema 3 needs an explicit ticket-only / with-food choice before seats
+  const needsFoodChoice = hasFoodAddon && foodChoice === null;
 
   // Fetch active event
   const fetchActiveEvent = useCallback(async () => {
@@ -486,6 +496,7 @@ export default function MovieScreening() {
     setIsSponsor(false);
     setIsAnonymous(false);
     setFoodQty(0);
+    setFoodChoice(null);
     setSeats([]);
     setHoldToken(null);
     setExpiresAt(null);
@@ -801,6 +812,7 @@ export default function MovieScreening() {
                       setShowtime(cinema);
                       setQuantity(1);
                       setFoodQty(0);
+                      setFoodChoice(null);
                       if (cinema.layout !== SPONSOR_LAYOUT) {
                         setIsSponsor(false);
                         setIsAnonymous(false);
@@ -855,45 +867,53 @@ export default function MovieScreening() {
                 </div>
 
                 {hasFoodAddon && (
-                  <div className={`ms-sponsor-box ${effectiveFoodQty > 0 ? 'selected' : ''}`}>
-                    {effectiveFoodQty === 0 ? (
+                  <div className="ms-food-choice">
+                    <div className="ms-food-choice-label">Add food? Please choose one:</div>
+                    <div className="ms-food-choice-grid">
                       <button
                         type="button"
-                        className="ms-food-add-btn"
-                        onClick={() => setFoodQty(quantity)}
+                        className={`ms-food-choice-btn ${foodChoice === 'none' ? 'selected' : ''}`}
+                        onClick={() => { setFoodChoice('none'); setFoodQty(0); }}
                       >
-                        + Add food: popcorn + water (₱{FOOD_ADDON_PRICE} per ticket)
+                        <strong>Ticket only</strong>
+                        <span>₱{formatCurrency(showtime.unit_price)} each · no food/drink</span>
                       </button>
-                    ) : (
-                      <>
-                        <div className="ms-qty-row ms-food-row">
-                          <span>
-                            <strong>Food: popcorn + water</strong>
-                            <span className="ms-sponsor-hint">₱{FOOD_ADDON_PRICE} each. Choose how many of your tickets get food.</span>
-                          </span>
-                          <div className="ms-qty-controls">
-                            <button
-                              type="button"
-                              className="ms-qty-btn"
-                              onClick={() => setFoodQty(f => Math.max(0, Math.min(f, quantity) - 1))}
-                            >
-                              −
-                            </button>
-                            <span className="ms-qty-value">{effectiveFoodQty}</span>
-                            <button
-                              type="button"
-                              className="ms-qty-btn"
-                              onClick={() => setFoodQty(f => Math.min(quantity, f + 1))}
-                              disabled={effectiveFoodQty >= quantity}
-                            >
-                              +
-                            </button>
-                          </div>
+                      <button
+                        type="button"
+                        className={`ms-food-choice-btn ${foodChoice === 'food' ? 'selected' : ''}`}
+                        onClick={() => { setFoodChoice('food'); setFoodQty(quantity); }}
+                      >
+                        <strong>With popcorn + water</strong>
+                        <span>₱{formatCurrency(showtime.unit_price + FOOD_ADDON_PRICE)} each</span>
+                      </button>
+                    </div>
+
+                    {foodChoice === 'food' && quantity > 1 && (
+                      <div className="ms-qty-row ms-food-row">
+                        <span>
+                          <strong>How many tickets get food?</strong>
+                          <span className="ms-sponsor-hint">₱{FOOD_ADDON_PRICE} each. The rest are ticket only.</span>
+                        </span>
+                        <div className="ms-qty-controls">
+                          <button
+                            type="button"
+                            className="ms-qty-btn"
+                            onClick={() => setFoodQty(f => Math.max(1, Math.min(f, quantity) - 1))}
+                            disabled={effectiveFoodQty <= 1}
+                          >
+                            −
+                          </button>
+                          <span className="ms-qty-value">{effectiveFoodQty}</span>
+                          <button
+                            type="button"
+                            className="ms-qty-btn"
+                            onClick={() => setFoodQty(f => Math.min(quantity, f + 1))}
+                            disabled={effectiveFoodQty >= quantity}
+                          >
+                            +
+                          </button>
                         </div>
-                        <button type="button" className="ms-food-remove-btn" onClick={() => setFoodQty(0)}>
-                          Remove food
-                        </button>
-                      </>
+                      </div>
                     )}
                   </div>
                 )}
@@ -934,9 +954,17 @@ export default function MovieScreening() {
                   <span className="ms-total-amount">₱{formatCurrency(orderTotal)}</span>
                 </div>
 
-                <button type="button" className="ms-btn-primary" onClick={goToStep2}>
+                <button
+                  type="button"
+                  className="ms-btn-primary"
+                  onClick={goToStep2}
+                  disabled={needsFoodChoice}
+                >
                   Choose seats
                 </button>
+                {needsFoodChoice && (
+                  <p className="ms-food-choice-warning">Choose ticket only or with popcorn + water to continue.</p>
+                )}
 
                 <p className="ms-step1-note">
                   You will have 10 minutes to choose your seats and complete payment.

@@ -591,6 +591,66 @@
   text-decoration: underline;
 }
 
+.ms-food-choice {
+  margin-bottom: 16px;
+}
+
+.ms-food-choice-label {
+  font-size: 1rem;
+  font-weight: 500;
+  color: var(--doom-text);
+  margin-bottom: 10px;
+}
+
+.ms-food-choice-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.ms-food-choice-btn {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  text-align: left;
+  padding: 12px 14px;
+  border-radius: 8px;
+  border: 1px solid var(--doom-card-border);
+  background: var(--doom-card-bg);
+  color: var(--doom-text);
+  font: inherit;
+  cursor: pointer;
+  transition: border-color 0.2s;
+}
+
+.ms-food-choice-btn span {
+  font-size: 0.8125rem;
+  color: var(--doom-muted);
+}
+
+.ms-food-choice-btn:hover {
+  border-color: var(--doom-primary);
+}
+
+.ms-food-choice-btn.selected {
+  border-color: var(--doom-primary);
+  box-shadow: inset 0 0 0 1px var(--doom-primary);
+}
+
+.ms-food-choice-warning {
+  font-size: 0.8125rem;
+  color: var(--doom-primary);
+  text-align: center;
+  margin: 10px 0 0;
+}
+
+@media (max-width: 420px) {
+  .ms-food-choice-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 .ms-step1-note {
   font-size: 0.8125rem;
   color: var(--doom-muted);
