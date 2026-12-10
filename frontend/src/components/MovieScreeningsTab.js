@@ -848,6 +848,13 @@ export default function MovieScreeningsTab({ permissions = {}, isSuperAdmin = fa
               confirmed · {stats.food_pending || 0} pending
             </div>
           </div>
+          <div className="stat-card going">
+            <div className="stat-number">{stats.sponsor_confirmed || 0}</div>
+            <div className="stat-label">Athlete Sponsored</div>
+            <div style={{ fontSize: '0.7rem', color: 'var(--color-text-secondary)', marginTop: '4px' }}>
+              tickets confirmed · {stats.sponsor_pending || 0} pending
+            </div>
+          </div>
           <div className="stat-card" style={{ background: isDark ? 'rgba(207, 181, 59, 0.1)' : 'rgba(0, 102, 51, 0.1)' }}>
             <div className="stat-number stat-number--currency" style={{ color: accentColor }}>{formatCurrency(stats.total_collected)}</div>
             <div className="stat-label">Collected</div>

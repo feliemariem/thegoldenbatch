@@ -167,7 +167,9 @@ const getEventStats = async (eventId) => {
        COALESCE(SUM(total_amount) FILTER (WHERE status = 'confirmed'), 0) as total_collected,
        COALESCE(SUM(quantity) FILTER (WHERE status IN ('pending', 'confirmed')), 0) as total_tickets_held,
        COALESCE(SUM(quantity) FILTER (WHERE status = 'confirmed'), 0) as tickets_sold,
-       COALESCE(SUM(quantity) FILTER (WHERE status = 'pending'), 0) as tickets_pending
+       COALESCE(SUM(quantity) FILTER (WHERE status = 'pending'), 0) as tickets_pending,
+       COALESCE(SUM(quantity) FILTER (WHERE status = 'confirmed' AND is_sponsor = true), 0) as sponsor_confirmed,
+       COALESCE(SUM(quantity) FILTER (WHERE status = 'pending' AND is_sponsor = true), 0) as sponsor_pending
      FROM reservations
      WHERE event_id = $1`,
     [eventId]
@@ -303,7 +305,9 @@ const getEventStats = async (eventId) => {
       tickets_sold: parseInt(statsResult.rows[0].tickets_sold),
       tickets_pending: parseInt(statsResult.rows[0].tickets_pending),
       food_confirmed: parseInt(foodResult.rows[0].food_confirmed),
-      food_pending: parseInt(foodResult.rows[0].food_pending)
+      food_pending: parseInt(foodResult.rows[0].food_pending),
+      sponsor_confirmed: parseInt(statsResult.rows[0].sponsor_confirmed),
+      sponsor_pending: parseInt(statsResult.rows[0].sponsor_pending)
     },
     showtimes,
     cinemaStats: showtimes, // backward compatibility alias
