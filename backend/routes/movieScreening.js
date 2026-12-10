@@ -1833,7 +1833,8 @@ router.get('/admin/stubs', authenticateToken, async (req, res) => {
 
     // Load all confirmed reservations with serial assignments for this cinema
     const reservationsResult = await db.query(
-      `SELECT buyer_name, mobile, chosen_seats, serial_start, serial_end, sold_by_team
+      `SELECT buyer_name, mobile, chosen_seats, serial_start, serial_end, sold_by_team,
+              is_sponsor, is_anonymous
        FROM reservations
        WHERE event_id = $1 AND cinema_code = $2
          AND status = 'confirmed'
@@ -1850,6 +1851,7 @@ router.get('/admin/stubs', authenticateToken, async (req, res) => {
       const serialStart = parseInt(r.serial_start);
       const serialEnd = parseInt(r.serial_end);
       const soldBy = r.sold_by_team === 'liceo' ? 'Liceo' : 'Batch 2003';
+      const sponsor = r.is_sponsor ? `Athlete${r.is_anonymous ? ' (anon)' : ''}` : '';
 
       // Parse and sort seats by row letter then number
       const seats = r.chosen_seats
@@ -1869,7 +1871,8 @@ router.get('/admin/stubs', authenticateToken, async (req, res) => {
           buyer_name: r.buyer_name,
           mobile: r.mobile || '',
           seat: seatIndex < seats.length ? seats[seatIndex] : '',
-          sold_by: soldBy
+          sold_by: soldBy,
+          sponsor
         });
       }
     }
@@ -1884,7 +1887,8 @@ router.get('/admin/stubs', authenticateToken, async (req, res) => {
         seat: info?.seat || '',
         buyer_name: info?.buyer_name || '',
         mobile: info?.mobile || '',
-        sold_by: info?.sold_by || ''
+        sold_by: info?.sold_by || '',
+        sponsor: info?.sponsor || ''
       });
     }
 
