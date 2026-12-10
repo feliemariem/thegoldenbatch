@@ -692,7 +692,7 @@ export default function MovieScreeningsTab({ permissions = {}, isSuperAdmin = fa
 
   // Export CSV
   const exportCSV = () => {
-    const headers = ['buyer_name', 'mobile', 'email', 'purchased', 'showtime', 'quantity', 'food_qty', 'unit_price', 'total_amount', 'gcash_ref', 'status', 'chosen_seats', 'ticket_numbers', 'sold_by_team', 'claimed', 'claimed_at', 'source', 'sold_by', 'payment_method', 'audited', 'emailed'];
+    const headers = ['buyer_name', 'mobile', 'email', 'purchased', 'showtime', 'quantity', 'food_qty', 'sponsor_athlete', 'sponsor_anonymous', 'unit_price', 'total_amount', 'gcash_ref', 'status', 'chosen_seats', 'ticket_numbers', 'sold_by_team', 'claimed', 'claimed_at', 'source', 'sold_by', 'payment_method', 'audited', 'emailed'];
     const rows = reservations.map(r => [
       formatName(r.buyer_name),
       r.mobile || '',
@@ -701,6 +701,8 @@ export default function MovieScreeningsTab({ permissions = {}, isSuperAdmin = fa
       `${r.showtime || ''} · ${r.serial_prefix || r.cinema_code}`,
       r.quantity,
       r.layout === 'C3' ? (r.food_qty || 0) : r.quantity,
+      r.is_sponsor ? 'Yes' : 'No',
+      r.is_sponsor ? (r.is_anonymous ? 'Yes' : 'No') : '',
       r.unit_price,
       r.total_amount,
       r.gcash_ref,
@@ -1249,6 +1251,7 @@ export default function MovieScreeningsTab({ permissions = {}, isSuperAdmin = fa
               <th>Showtime</th>
               <th>Qty</th>
               <th>Food</th>
+              <th>Sponsor</th>
               <th>Amount</th>
               <th>GCash Ref</th>
               <th>GCash Check</th>
@@ -1263,7 +1266,7 @@ export default function MovieScreeningsTab({ permissions = {}, isSuperAdmin = fa
           <tbody>
             {reservations.length === 0 ? (
               <tr>
-                <td colSpan="13" style={{ textAlign: 'center', color: 'var(--color-text-secondary)' }}>
+                <td colSpan="14" style={{ textAlign: 'center', color: 'var(--color-text-secondary)' }}>
                   No reservations yet
                 </td>
               </tr>
@@ -1358,6 +1361,15 @@ export default function MovieScreeningsTab({ permissions = {}, isSuperAdmin = fa
                         ? <span style={{ fontWeight: 600 }}>x{r.food_qty}</span>
                         : <span style={{ color: 'var(--color-text-secondary)' }}>None</span>)
                       : <span style={{ color: 'var(--color-text-secondary)' }}>Incl. x{r.quantity}</span>}
+                  </td>
+                  <td style={{ fontSize: '0.8rem', whiteSpace: 'nowrap' }}>
+                    {r.is_sponsor ? (
+                      <span style={{ fontWeight: 600, color: isDark ? '#CFB53B' : '#006633' }}>
+                        Athlete{r.is_anonymous ? ' (anon)' : ''}
+                      </span>
+                    ) : (
+                      <span style={{ color: 'var(--color-text-secondary)' }}>No</span>
+                    )}
                   </td>
                   <td>{formatCurrency(r.total_amount)}</td>
                   <td style={{ fontFamily: 'monospace', fontSize: '0.85rem' }}>{r.gcash_ref}</td>
